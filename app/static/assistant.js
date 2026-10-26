@@ -75,7 +75,9 @@
   function showFrames(state) {
     if (state === "ready") { framesNote.hidden = true; return; }
     framesNote.hidden = false;
-    framesNote.textContent = state === "failed"
+    framesNote.textContent = state === "expired"
+      ? "This video was deleted after the retention period, so the AI can only answer from the run's report."
+      : state === "failed"
       ? "The video couldn't be prepared for the AI, so it can only answer from the run's report."
       : "Preparing the video for the AI… answers use only the report until it's ready.";
   }

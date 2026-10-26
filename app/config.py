@@ -26,6 +26,8 @@ OSS_BUCKET = _env("OSS_BUCKET")
 OSS_ACCESS_KEY_ID = _env("OSS_ACCESS_KEY_ID")
 OSS_ACCESS_KEY_SECRET = _env("OSS_ACCESS_KEY_SECRET")
 OSS_URL_EXPIRES = int(_env("OSS_URL_EXPIRES", "3600"))
+# Videos and frames older than this are deleted (checked hourly); the report stays. 0 = keep forever.
+RETENTION_DAYS = int(_env("RETENTION_DAYS", "7"))
 
 # The address teammates open from Lark. On a MacBook this is its LAN address,
 # e.g. http://192.168.1.20:8000 (localhost only works on the Mac itself).

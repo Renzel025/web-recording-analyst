@@ -20,6 +20,9 @@ class LocalStorage:
     def url(self, key: str) -> str:
         return f"/media/{key}"
 
+    def delete(self, key: str) -> None:
+        (self.root / key).unlink(missing_ok=True)
+
 
 class OSSStorage:
     def __init__(self):
@@ -35,6 +38,9 @@ class OSSStorage:
     def url(self, key: str) -> str:
         # Private bucket: hand out a short-lived signed URL.
         return self.bucket.sign_url("GET", key, config.OSS_URL_EXPIRES, slash_safe=True)
+
+    def delete(self, key: str) -> None:
+        self.bucket.delete_object(key)
 
 
 @lru_cache(maxsize=1)

@@ -43,9 +43,10 @@ def client(request, tmp_path, monkeypatch):
         monkeypatch.setenv(name, "")
     monkeypatch.setenv("CLAUDE_BIN", "no-such-claude-binary")  # keep tests off the real CLI
     monkeypatch.setenv("ANTHROPIC_CONFIG_DIR", str(tmp_path / "no-ant-profile"))  # and off your ant login
-    import app.config, app.db, app.storage, app.frames, app.assistant, app.main  # noqa: E401
+    monkeypatch.setenv("RETENTION_DAYS", "0")  # no background thread; tests call purge_expired()
+    import app.config, app.db, app.storage, app.frames, app.assistant, app.retention, app.main  # noqa: E401
 
-    for mod in (app.config, app.db, app.storage, app.frames, app.assistant, app.main):
+    for mod in (app.config, app.db, app.storage, app.frames, app.assistant, app.retention, app.main):
         importlib.reload(mod)
     app.storage.get_storage.cache_clear()
     from fastapi.testclient import TestClient
@@ -199,3 +200,35 @@ def test_without_lark_app_everything_stays_locked(client, video):
     slug = _upload(client, video).json()["id"]  # automation keeps working
     for path in ("/", f"/r/{slug}", f"/api/recordings/{slug}", f"/media/recordings/{slug}.mp4"):
         assert client.get(path, follow_redirects=False).status_code == 503
+
+
+def test_videos_older_than_retention_are_deleted(client, video, monkeypatch):
+    from datetime import datetime, timedelta
+
+    from app import config, retention
+    from app.db import Session
+    from app.frames import frames_dir
+    from app.models import Recording
+
+    old = _upload(client, video).json()["id"]
+    new = _upload(client, video).json()["id"]
+    with Session() as s:
+        s.query(Recording).filter_by(slug=old).update({"created_at": datetime.utcnow() - timedelta(days=8)})
+        s.commit()
+
+    monkeypatch.setattr(config, "RETENTION_DAYS", 7)
+    assert retention.purge_expired() == 1
+    assert retention.purge_expired() == 0  # already done
+
+    assert not (config.LOCAL_STORAGE_DIR / f"recordings/{old}.mp4").exists()
+    assert not frames_dir(old).exists()
+    assert client.get(f"/media/recordings/{old}.mp4").status_code == 404
+    page = client.get(f"/r/{old}")
+    assert page.status_code == 200 and "Video deleted" in page.text
+    assert client.get(f"/api/recordings/{old}").json()["frames_status"] == "expired"
+
+    assert (config.LOCAL_STORAGE_DIR / f"recordings/{new}.mp4").exists()
+    assert client.get(f"/media/recordings/{new}.mp4").status_code == 200
+
+    monkeypatch.setattr(config, "RETENTION_DAYS", 0)  # 0 = keep forever
+    assert retention.purge_expired() == 0

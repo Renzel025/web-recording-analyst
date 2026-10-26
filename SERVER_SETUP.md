@@ -140,6 +140,7 @@ Fill in these values:
 | `LARK_APP_ID`, `LARK_APP_SECRET` | From your Lark app (see "Log in with Lark" below) | **Required.** Every page, video and chat needs a Lark login. Uploads don't, they use `INGEST_API_TOKEN`. If these are empty, the site stays locked and every page answers 503. |
 | `LARK_TENANT_KEY` | Leave empty at first | Your company's Lark organization. Logins from any other organization are refused. The first login shows the value to paste here. |
 | `ANTHROPIC_AUTH_TOKEN` | `sk-ant-oat...` | Your Claude subscription token. The app passes it to the `claude` CLI. |
+| `RETENTION_DAYS` | `7` (default) | Videos and AI frames older than this are deleted automatically, checked every hour. The recording's page and report stay, and the page says the video was deleted. `0` keeps everything forever. |
 | `DISPLAY_TZ` | `Asia/Manila` (default) | The timezone used for dates on the pages. |
 | `STORAGE_BACKEND` | `local` (default) | Videos stay on the server disk. See "Optional: Alibaba OSS" below for cloud storage. |
 

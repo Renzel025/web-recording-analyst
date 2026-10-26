@@ -18,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 
-from app import assistant, config, frames
+from app import assistant, config, frames, retention
 from app.db import Session, init_db
 from app.models import Recording
 from app.storage import get_storage, video_url
@@ -57,7 +57,8 @@ def asset(path: str) -> str:
     return f"/static/{path}?v={v}"
 
 
-templates.env.globals.update(video_url=video_url, DISPLAY_TZ=config.DISPLAY_TZ, asset=asset)
+templates.env.globals.update(video_url=video_url, DISPLAY_TZ=config.DISPLAY_TZ, asset=asset,
+                             RETENTION_DAYS=config.RETENTION_DAYS)
 
 
 @app.on_event("startup")
@@ -67,6 +68,7 @@ def _startup() -> None:
         log.warning("LARK_APP_ID / LARK_APP_SECRET not set: every page, video and chat answers 503 until they are")
     elif not config.LARK_TENANT_KEY:
         log.warning("LARK_TENANT_KEY not set: nobody can log in yet; the first Lark login shows the key to copy")
+    retention.start()
 
 
 # --- Login with Lark -------------------------------------------------------------

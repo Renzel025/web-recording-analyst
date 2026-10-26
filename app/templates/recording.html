@@ -26,6 +26,8 @@
   {% set url = video_url(rec.video_key) %}
   {% if url %}
     <video id="player" src="{{ url }}" controls preload="metadata" playsinline></video>
+  {% elif rec.frames_status == 'expired' %}
+    <div class="video-empty"><p><strong>Video deleted.</strong> Recordings are kept for {{ RETENTION_DAYS }} days; the report is still below in the assistant.</p></div>
   {% else %}
     <div class="video-empty"><p><strong>No video for this run.</strong></p></div>
   {% endif %}
