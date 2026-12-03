@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recording Analyst Documentation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap">
+<style>
+  /* Layout idea: one reading column with a sticky section list on wide screens;
+     the flow chart is the only element allowed to run wider than the text. */
+  :root {
+    --bg: #f5f7f4;
+    --surface: #ffffff;
+    --ink: #1b2421;
+    --muted: #5c6865;
+    --line: #d3d9d5;
+    --accent: #0e6b59;
+    --accent-soft: #dfeee9;
+    --font-display: "IBM Plex Sans Condensed", "Arial Narrow", Arial, sans-serif;
+    --font-body: "IBM Plex Sans", "Segoe UI", Helvetica, Arial, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #111614;
+      --surface: #19201e;
+      --ink: #e5ebe8;
+      --muted: #98a5a1;
+      --line: #2f3936;
+      --accent: #5fc9b0;
+      --accent-soft: #1c322c;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #111614;
+    --surface: #19201e;
+    --ink: #e5ebe8;
+    --muted: #98a5a1;
+    --line: #2f3936;
+    --accent: #5fc9b0;
+    --accent-soft: #1c322c;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.6 var(--font-body);
+  }
+  .page {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  @media (min-width: 980px) {
+    .page { grid-template-columns: 190px minmax(0, 1fr); gap: 48px; }
+    nav.toc { position: sticky; top: 24px; align-self: start; }
+  }
+  nav.toc ol {
+    list-style: none; margin: 0; padding: 0;
+    display: flex; flex-wrap: wrap; gap: 4px 16px;
+    font-size: 14px;
+  }
+  @media (min-width: 980px) { nav.toc ol { flex-direction: column; gap: 6px; } }
+  nav.toc a { color: var(--muted); text-decoration: none; }
+  nav.toc a:hover, nav.toc a:focus-visible { color: var(--accent); }
+  nav.toc .toc-title {
+    font: 600 13px var(--font-display); letter-spacing: .08em; text-transform: uppercase;
+    color: var(--ink); margin: 0 0 10px;
+  }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  main { display: flex; flex-direction: column; gap: 44px; min-width: 0; }
+  header h1 {
+    font: 600 40px/1.1 var(--font-display); margin: 0 0 12px; text-wrap: balance;
+  }
+  header p { max-width: 65ch; margin: 0; color: var(--muted); font-size: 18px; }
+  section { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  h2 {
+    font: 600 24px/1.2 var(--font-display); margin: 0; text-wrap: balance;
+    padding-top: 14px; border-top: 2px solid var(--ink);
+  }
+  h3 { font: 600 16px/1.3 var(--font-body); margin: 8px 0 0; }
+  p, ul, ol { margin: 0; max-width: 68ch; }
+  ul, ol { padding-left: 22px; }
+  li + li { margin-top: 4px; }
+  code {
+    font: 0.88em var(--font-mono);
+    background: var(--accent-soft); padding: 1px 5px; border-radius: 3px;
+  }
+  pre {
+    margin: 0; padding: 14px 16px; overflow-x: auto;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+    font: 13.5px/1.55 var(--font-mono);
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  .src { color: var(--muted); font-size: 14px; }
+  .scroll { overflow-x: auto; }
+  table {
+    border-collapse: collapse; width: 100%; min-width: 560px;
+    font-size: 14.5px; font-variant-numeric: tabular-nums;
+  }
+  th, td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; color: var(--muted); font-size: 13px; }
+  td:first-child { white-space: nowrap; }
+
+  figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+  .diagram {
+    overflow-x: auto; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 8px; padding: 12px;
+  }
+  .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; color: var(--ink); }
+  figcaption { color: var(--muted); font-size: 14.5px; max-width: 68ch; }
+
+  /* SVG parts, styled from the page tokens */
+  .lane { fill: var(--bg); }
+  .lane-title { font: 600 13px var(--font-display); letter-spacing: .08em; text-transform: uppercase; fill: var(--muted); }
+  .node { fill: var(--surface); stroke: var(--ink); stroke-width: 1.3; }
+  .node.check { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.6; }
+  .node.bg-job { stroke-dasharray: 5 4; }
+  .n-title { font: 500 12.5px var(--font-body); fill: var(--ink); }
+  .n-sub { font: 400 11px var(--font-body); fill: var(--muted); }
+  .edge { fill: none; stroke: var(--ink); stroke-width: 1.3; }
+  .edge-label { font: 400 11px var(--font-mono); fill: var(--muted); }
+  .arrowhead { fill: var(--ink); }
+  .phase { font: 600 12px var(--font-display); letter-spacing: .08em; text-transform: uppercase; fill: var(--accent); }
+  .phase-line { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 4; }
+</style>
+</head>
+<body>
+<div class="page">
+
+<nav class="toc" aria-label="Sections">
+  <p class="toc-title">On this page</p>
+  <ol>
+    <li><a href="#flow">Flow chart</a></li>
+    <li><a href="#routes">Routes</a></li>
+    <li><a href="#upload">Upload API</a></li>
+    <li><a href="#login">Log in with Lark</a></li>
+    <li><a href="#frames">Frames</a></li>
+    <li><a href="#assistant">Assistant</a></li>
+    <li><a href="#retention">Retention</a></li>
+    <li><a href="#data">Data model</a></li>
+    <li><a href="#config">Configuration</a></li>
+    <li><a href="#run">Run and test</a></li>
+    <li><a href="#modules">Module map</a></li>
+    <li><a href="#gotchas">Things to know</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header>
+  <h1>Recording Analyst</h1>
+  <p>A FastAPI app that receives the screen recording of each Casino Plus provider test run, stores it, and serves one page per run at <code>/r/&lt;slug&gt;</code> with the video and an AI assistant that answers questions about that run from frames cut out of the video.</p>
+</header>
+
+<section id="flow">
+  <h2>Flow chart</h2>
+  <p>A run goes through two phases. First the test automation uploads the video and gets a link back. Later a teammate opens that link, logs in with Lark, and asks the assistant about the run.</p>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 920 1350" role="img" aria-label="Flow chart: the test automation uploads a recording, the server stores it and cuts frames in the background, then a reviewer opens the link, logs in with Lark and chats with the assistant about the run.">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path class="arrowhead" d="M0 0 L10 5 L0 10 z"/>
+          </marker>
+        </defs>
+
+        <!-- lanes -->
+        <rect class="lane" x="20" y="20" width="260" height="1310" rx="6"/>
+        <rect class="lane" x="300" y="20" width="320" height="1310" rx="6"/>
+        <rect class="lane" x="640" y="20" width="260" height="1310" rx="6"/>
+        <text class="lane-title" x="150" y="48" text-anchor="middle">Test automation</text>
+        <text class="lane-title" x="460" y="48" text-anchor="middle">Recording Analyst server</text>
+        <text class="lane-title" x="770" y="48" text-anchor="middle">Reviewer's browser</text>
+
+        <!-- phase 1: upload -->
+        <rect class="node" x="40" y="70" width="220" height="52" rx="5"/>
+        <text class="n-title" x="150" y="92" text-anchor="middle">Provider test run ends</text>
+        <text class="n-sub" x="150" y="109" text-anchor="middle">screen recording + report</text>
+
+        <path class="edge" d="M150 122 V160" marker-end="url(#arrow)"/>
+
+        <rect class="node" x="40" y="160" width="220" height="52" rx="5"/>
+        <text class="n-title" x="150" y="182" text-anchor="middle">POST /api/recordings</text>
+        <text class="n-sub" x="150" y="199" text-anchor="middle">header X-Auth-Token</text>
+
+        <path class="edge" d="M260 186 H350" marker-end="url(#arrow)"/>
+        <text class="edge-label" x="305" y="178" text-anchor="middle">multipart</text>
+
+        <rect class="node check" x="350" y="160" width="220" height="52" rx="26"/>
+        <text class="n-title" x="460" y="182" text-anchor="middle">Upload token correct?</text>
+        <text class="n-sub" x="460" y="199" text-anchor="middle">wrong: 401 · not set: 503</text>
+
+        <path class="edge" d="M460 212 V250" marker-end="url(#arrow)"/>
+        <text class="edge-label" x="468" y="235">yes</text>
+
+        <rect class="node" x="350" y="250" width="220" height="52" rx="5"/>
+        <text class="n-title" x="460" y="272" text-anchor="middle">Save the mp4 locally</text>
+        <text class="n-sub" x="460" y="289" text-anchor="middle">also to OSS when configured</text>
+
+        <path class="edge" d="M460 302 V340" marker-end="url(#arrow)"/>
+
+        <rect class="node" x="350" y="340" width="220" height="52" rx="5"/>
+        <text class="n-title" x="460" y="362" text-anchor="middle">Insert the Recording row</text>
+        <text class="n-sub" x="460" y="379" text-anchor="middle">frames_status = pending</text>
+
+        <path class="edge" d="M460 392 V430" marker-end="url(#arrow)"/>
+
+        <rect class="node" x="350" y="430" width="220" height="52" rx="5"/>
+        <text class="n-title" x="460" y="452" text-anchor="middle">Answer with {id, url}</text>
+        <text class="n-sub" x="460" y="469" text-anchor="middle">url = PUBLIC_BASE_URL/r/&lt;slug&gt;</text>
+
+        <path class="edge" d="M350 456 H260" marker-end="url(#arrow)"/>
+        <text class="edge-label" x="305" y="448" text-anchor="middle">link</text>
+
+        <rect class="node" x="40" y="430" width="220" height="52" rx="5"/>
+        <text class="n-title" x="150" y="452" text-anchor="middle">Post the link to Lark</text>
+        <text class="n-sub" x="150" y="469" text-anchor="middle">done outside this repo</text>
+
+        <path class="edge" d="M460 482 V520" marker-end="url(#arrow)"/>
+        <text class="edge-label" x="468" y="505">after the response</text>
+
+        <rect class="node bg-job" x="350" y="520" width="220" height="52" rx="5"/>
+        <text class="n-title" x="460" y="542" text-anchor="middle">Cut frames with ffmpeg</text>
+        <text class="n-sub" x="460" y="559" text-anchor="middle">≤40 frames, ≥2 s apart, 3×2 sheets</text>
+
+        <path class="edge" d="M460 572 V610" marker-end="url(#arrow)"/>
+
+        <rect class="node bg-job" x="350" y="610" width="220" height="52" rx="5"/>
+        <text class="n-title" x="460" y="632" text-anchor="middle">Mark frames ready or failed</text>
+        <text class="n-sub" x="460" y="649" text-anchor="middle">count, interval, video length saved</text>
+
+        <!-- phase divider -->
+        <line class="phase-line" x1="300" y1="690" x2="620" y2="690"/>
+        <text class="phase" x="310" y="84">1 · Upload</text>
+        <text class="phase" x="310" y="712">2 · Review</text>
+
+        <!-- phase 2: review -->
+        <path class="edge" d="M150 482 V736 H660" marker-end="url(#arrow)"/>
+        <text class="edge-label" x="460" y="754" text-anchor="middle">teammate clicks the link</text>
+
+        <rect class="node" x="660" y="710" width="220" height="52" rx="5"/>
+        <text class="n-title" x="770" y="732" text-anchor="middle">Open /r/&lt;slug&gt;</text>
+        <text class="n-sub" x="770" y="749" text-anchor="middle">from the Lark message</text>
+
+        <path class="edge" d="M770 762 V826 H570" marker-end="url(#arrow)"/>
+        <text class="edge-label" x="670" y="818" text-anchor="middle">GET page</text>
+
+        <rect class="node check" x="350" y="800" width="220" height="52" rx="26"/>
+        <text class="n-title" x="460" y="822" text-anchor="middle">Signed session cookie?</text>
+        <text class="n-sub" x="460" y="839" text-anchor="middle">login middleware, every request</text>
+
+        <path class="edge" d="M460 852 V890" marker-end="url(#arrow)"/>
+        <text class="edge-label" x="468" y="875">no</text>
+
+        <rect class="node" x="350" y="890" width="220" height="52" rx="5"/>
+        <text class="n-title" x="460" y="912" text-anchor="middle">Log in with Lark</text>
+        <text class="n-sub" x="460" y="929" text-anchor="middle">OAuth, tenant_key must match</text>
+
+        <path class="edge" d="M460 942 V980" marker-end="url(#arrow)"/>
+
+        <path class="edge" d="M350 826 H325 V1006 H350" marker-end="url(#arrow)"/>
+        <text class="edge-label" x="319" y="920" text-anchor="end">yes</text>
+
+        <rect class="node" x="350" y="980" width="220" height="52" rx="5"/>
+        <text class="n-title" x="460" y="1002" text-anchor="middle">Render the recording page</text>
+        <text class="n-sub" x="460" y="1019" text-anchor="middle">video player + assistant panel</text>
+
+        <path class="edge" d="M570 1006 H660" marker-end="url(#arrow)"/>
+        <text class="edge-label" x="615" y="998" text-anchor="middle">HTML</text>
+
+        <rect class="node" x="660" y="980" width="220" height="52" rx="5"/>
+        <text class="n-title" x="770" y="1002" text-anchor="middle">Watch and ask a question</text>
+        <text class="n-sub" x="770" y="1019" text-anchor="middle">typed or spoken</text>
+
+        <path class="edge" d="M770 1032 V1096 H570" marker-end="url(#arrow)"/>
+        <text class="edge-label" x="670" y="1088" text-anchor="middle">message + history</text>
+
+        <rect class="node" x="350" y="1070" width="220" height="52" rx="5"/>
+        <text class="n-title" x="460" y="1092" text-anchor="middle">POST /api/recordings/&lt;slug&gt;/chat</text>
+        <text class="n-sub" x="460" y="1109" text-anchor="middle">history trimmed to 8 turns</text>
+
+        <path class="edge" d="M460 1122 V1160" marker-end="url(#arrow)"/>
+
+        <rect class="node" x="350" y="1160" width="220" height="52" rx="5"/>
+        <text class="n-title" x="460" y="1182" text-anchor="middle">Ask the provider chain</text>
+        <text class="n-sub" x="460" y="1199" text-anchor="middle">Anthropic API → claude CLI → Groq</text>
+
+        <path class="edge" d="M570 1186 H660" marker-end="url(#arrow)"/>
+        <text class="edge-label" x="615" y="1178" text-anchor="middle">reply</text>
+
+        <rect class="node" x="660" y="1160" width="220" height="52" rx="5"/>
+        <text class="n-title" x="770" y="1182" text-anchor="middle">Show the reply</text>
+        <text class="n-sub" x="770" y="1199" text-anchor="middle">[m:ss] becomes a seek button</text>
+
+        <!-- retention -->
+        <rect class="node bg-job" x="350" y="1260" width="220" height="52" rx="5"/>
+        <text class="n-title" x="460" y="1282" text-anchor="middle">Hourly retention sweep</text>
+        <text class="n-sub" x="460" y="1299" text-anchor="middle">deletes old videos and frames</text>
+      </svg>
+    </div>
+    <figcaption>The life of one recording. Green rounded boxes are access checks. Dashed boxes run in the background: frame cutting starts after the upload has been answered, and the retention sweep runs on its own thread every hour.</figcaption>
+  </figure>
+</section>
+
+<section id="routes">
+  <h2>Routes</h2>
+  <p>A single HTTP middleware protects everything. A route is reachable without a session only if <code>_is_open</code> lists it, so new routes are protected by default.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Method and path</th><th>Access</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>GET /</code></td><td>Session</td><td>List of the newest 200 recordings.</td></tr>
+        <tr><td><code>GET /r/{slug}</code></td><td>Session</td><td>The page for one run: video and assistant. Logs who opened it.</td></tr>
+        <tr><td><code>POST /api/recordings</code></td><td>Upload token</td><td>Receives a run from the test automation and returns its link.</td></tr>
+        <tr><td><code>GET /api/recordings/{slug}</code></td><td>Session</td><td>Status JSON. The page polls it every 3 s while frames are pending.</td></tr>
+        <tr><td><code>POST /api/recordings/{slug}/chat</code></td><td>Session</td><td>One question to the assistant. Returns <code>{reply, provider}</code>.</td></tr>
+        <tr><td><code>GET /media/…</code></td><td>Session</td><td>The video files. Mounted only when <code>STORAGE_BACKEND=local</code>.</td></tr>
+        <tr><td><code>GET /login</code></td><td>Open</td><td>Login page with the Lark button.</td></tr>
+        <tr><td><code>GET /auth/lark</code></td><td>Open</td><td>Starts the OAuth redirect to Lark.</td></tr>
+        <tr><td><code>GET /auth/lark/callback</code></td><td>Open</td><td>Finishes the login and sets the session cookie.</td></tr>
+        <tr><td><code>GET /logout</code></td><td>Session</td><td>Clears the session cookie.</td></tr>
+        <tr><td><code>GET /healthz</code></td><td>Open</td><td>Returns <code>{"ok": true}</code>.</td></tr>
+        <tr><td><code>GET /static/…</code></td><td>Open</td><td>CSS and JavaScript.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Without a session, pages redirect to <code>/login?next=…</code> and paths under <code>/api/</code> or <code>/media/</code> answer 401. If the Lark app is not configured, every protected route answers 503.</p>
+  <p class="src">Source: app/main.py</p>
+</section>
+
+<section id="upload">
+  <h2>Upload API</h2>
+  <p><code>POST /api/recordings</code> takes <code>multipart/form-data</code> with the header <code>X-Auth-Token</code> equal to <code>INGEST_API_TOKEN</code>.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Field</th><th>Required</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>video</code></td><td>Yes</td><td>The mp4 file.</td></tr>
+        <tr><td><code>title</code></td><td>No</td><td>The Lark card title. Cut to 255 characters.</td></tr>
+        <tr><td><code>report</code></td><td>No</td><td>The card text with the ✅/❌ checklist. The assistant reads it.</td></tr>
+        <tr><td><code>summary</code></td><td>No</td><td>The run's summary text.</td></tr>
+        <tr><td><code>facts</code></td><td>No</td><td>JSON from <code>last_run_results.json</code>. Must parse, or the upload answers 422.</td></tr>
+        <tr><td><code>variant</code></td><td>No</td><td>desktop, phone or h5. Cut to 16 characters.</td></tr>
+        <tr><td><code>status</code></td><td>No</td><td><code>pass</code>, <code>fail</code> or <code>warn</code>. Anything else is ignored and the status is worked out from the report.</td></tr>
+        <tr><td><code>duration_seconds</code></td><td>No</td><td>Run duration as a number.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The response is <code>{"id": "&lt;slug&gt;", "url": "&lt;PUBLIC_BASE_URL&gt;/r/&lt;slug&gt;"}</code>. It is sent before frames are cut, so the automation is not kept waiting.</p>
+  <h3>Status from the report</h3>
+  <p>When no valid <code>status</code> is sent: any ❌ in the report means <code>fail</code>, otherwise any ⚠️ means <code>warn</code>, otherwise <code>pass</code>. An empty report gives <code>unknown</code>.</p>
+  <h3>Errors</h3>
+  <ul>
+    <li><strong>503</strong> when <code>INGEST_API_TOKEN</code> is empty. Uploads are disabled.</li>
+    <li><strong>401</strong> when the token does not match.</li>
+    <li><strong>422</strong> when <code>facts</code> is not JSON.</li>
+  </ul>
+  <h3>Manual upload</h3>
+  <pre><code>.venv/bin/python scripts/upload_recording.py video.mp4 \
+    --results last_run_results.json \
+    --title "Web/PC automatic testing for provider: JILI"</code></pre>
+  <p>The script makes the same call as the test automation and prints the link. It reads <code>RECORDING_ANALYST_URL</code> and <code>INGEST_API_TOKEN</code> from the environment or <code>.env</code>.</p>
+  <p class="src">Source: app/main.py (api_upload), scripts/upload_recording.py</p>
+</section>
+
+<section id="login">
+  <h2>Log in with Lark</h2>
+  <ol>
+    <li>A visitor without a session is redirected to <code>/login</code>.</li>
+    <li><code>/auth/lark</code> creates a random <code>state</code>, stores it in the <code>ra_lark_state</code> cookie for 10 minutes, and redirects to <code>accounts.larksuite.com</code>.</li>
+    <li>Lark sends the visitor back to <code>/auth/lark/callback</code> with a <code>code</code> and the <code>state</code>. The state must match the cookie.</li>
+    <li><code>_lark_user(code)</code> exchanges the code for a token and asks Lark's <code>user_info</code> endpoint who the user is.</li>
+    <li>The user's <code>tenant_key</code> must equal <code>LARK_TENANT_KEY</code>. Other organisations are refused with 403.</li>
+    <li>The app sets the <code>ra_session</code> cookie, valid for 30 days, and redirects to the page first asked for.</li>
+  </ol>
+  <p>The session cookie is a base64 JSON payload (open_id, name, expiry) plus an HMAC-SHA256 signature made with <code>LARK_APP_SECRET</code>. Rotating the secret logs everyone out. The <code>next</code> target only accepts same-site paths.</p>
+  <p>First-time setup: leave <code>LARK_TENANT_KEY</code> empty, log in once, and the login page shows the value to put in <code>.env</code>.</p>
+  <p class="src">Source: app/main.py (require_login, lark_start, lark_callback). Setup walkthrough: SERVER_SETUP.md</p>
+</section>
+
+<section id="frames">
+  <h2>Frames</h2>
+  <p>Claude cannot take a video file, so the app cuts still images out of the recording.</p>
+  <ul>
+    <li>At most 40 frames, at least 2 seconds apart. The interval is <code>max(2, ceil(length / 40))</code> seconds.</li>
+    <li>Each frame is taken by its own ffmpeg seek, so its timestamp is exact. Frames are 960 px wide.</li>
+    <li>The timestamp lives in the file name: <code>f_&lt;index&gt;_&lt;milliseconds&gt;.jpg</code>. <code>list_frames</code> reads it back.</li>
+    <li>There is no frames table. The folder <code>data/frames/&lt;slug&gt;/</code> is the source of truth.</li>
+    <li>Frames are also tiled into 3×2 contact sheets, <code>sheet_01.jpg</code> onward, for the CLI assistant path.</li>
+  </ul>
+  <p><code>frames_status</code> moves from <code>pending</code> to <code>ready</code> or <code>failed</code>, and to <code>expired</code> once retention has deleted the video. On failure the error text is kept in <code>frames_error</code>.</p>
+  <p class="src">Source: app/frames.py, app/main.py (_extract_frames)</p>
+</section>
+
+<section id="assistant">
+  <h2>Assistant</h2>
+  <p>Each question goes through a chain of providers. The first one that is configured and answers wins.</p>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 920 200" role="img" aria-label="Provider chain: the Anthropic SDK is tried first, then the claude command line tool, then Groq. Each can return the reply.">
+        <defs>
+          <marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path class="arrowhead" d="M0 0 L10 5 L0 10 z"/>
+          </marker>
+        </defs>
+        <rect class="node" x="20" y="24" width="230" height="56" rx="5"/>
+        <text class="n-title" x="135" y="48" text-anchor="middle">1 · Anthropic SDK</text>
+        <text class="n-sub" x="135" y="65" text-anchor="middle">every frame as an image, cached</text>
+
+        <path class="edge" d="M250 52 H345" marker-end="url(#arrow2)"/>
+        <text class="edge-label" x="297" y="44" text-anchor="middle">else</text>
+
+        <rect class="node check" x="345" y="24" width="230" height="56" rx="5"/>
+        <text class="n-title" x="460" y="48" text-anchor="middle">2 · claude -p command</text>
+        <text class="n-sub" x="460" y="65" text-anchor="middle">reads contact sheets, 240 s limit</text>
+
+        <path class="edge" d="M575 52 H670" marker-end="url(#arrow2)"/>
+        <text class="edge-label" x="622" y="44" text-anchor="middle">else</text>
+
+        <rect class="node" x="670" y="24" width="230" height="56" rx="5"/>
+        <text class="n-title" x="785" y="48" text-anchor="middle">3 · Groq</text>
+        <text class="n-sub" x="785" y="65" text-anchor="middle">report text only, no frames</text>
+
+        <path class="edge" d="M135 80 V140" marker-end="url(#arrow2)"/>
+        <path class="edge" d="M460 80 V140" marker-end="url(#arrow2)"/>
+        <path class="edge" d="M785 80 V140" marker-end="url(#arrow2)"/>
+        <text class="edge-label" x="143" y="114">answer</text>
+        <text class="edge-label" x="468" y="114">answer</text>
+        <text class="edge-label" x="793" y="114">answer</text>
+
+        <rect class="node" x="20" y="140" width="880" height="40" rx="5"/>
+        <text class="n-title" x="460" y="165" text-anchor="middle">{reply, provider} back to the browser</text>
+      </svg>
+    </div>
+    <figcaption>The provider chain. The highlighted step is the one in use on the Mac and on the server. If no provider can answer, the chat route responds 503 with the reason.</figcaption>
+  </figure>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Provider</th><th>Used when</th><th>What it sees</th></tr></thead>
+      <tbody>
+        <tr><td>Anthropic SDK</td><td><code>ANTHROPIC_API_KEY</code> is set or an <code>ant auth login</code> profile exists. Switched off for the rest of the process after the first authentication error.</td><td>The report and every frame as an image block in a fixed first turn, marked for prompt caching.</td></tr>
+        <tr><td><code>claude -p</code></td><td>The <code>claude</code> command is on PATH.</td><td>The report in the prompt and the contact sheets, read with the Read tool. All other tools are off. Runs inside the frames folder.</td></tr>
+        <tr><td>Groq</td><td><code>GROQ_API_KEY</code> is set.</td><td>The report only. It is told to say the video view is unavailable.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Setup token handling</h3>
+  <p>A token from <code>claude setup-token</code> (it starts with <code>sk-ant-oat</code>) set as <code>ANTHROPIC_AUTH_TOKEN</code> is removed from the environment when the module loads, so the SDK does not use it. It is handed to the <code>claude</code> command as <code>CLAUDE_CODE_OAUTH_TOKEN</code> instead.</p>
+  <h3>Timestamps in replies</h3>
+  <p>The system prompt tells the model to write moments as <code>[m:ss]</code>, for example <code>[0:42]</code>. <code>assistant.js</code> turns each one into a button that seeks the video. Change both sides together.</p>
+  <h3>Limits</h3>
+  <ul>
+    <li>A message can be up to 2000 characters.</li>
+    <li>Chat history is kept in the browser and sent with each request. The server keeps the last 8 turns and makes sure they start with a user turn.</li>
+    <li>The SDK reply is capped at 4000 tokens and the Groq reply at 600.</li>
+    <li>The CLI call times out after 240 s. nginx <code>proxy_read_timeout</code> is 300 s to leave room for it.</li>
+  </ul>
+  <p>Voice input and reading replies aloud use the browser's Web Speech APIs. The 3D robot is drawn with three.js.</p>
+  <p class="src">Source: app/assistant.py, app/static/assistant.js, app/static/robot.js, deploy/nginx.conf.example</p>
+</section>
+
+<section id="retention">
+  <h2>Retention</h2>
+  <p>A daemon thread starts with the app and runs <code>purge_expired()</code> every hour. For each recording older than <code>RETENTION_DAYS</code> it deletes the local video, the OSS object when OSS is used, and the frames folder. It then sets <code>frames_status="expired"</code> and <code>video_key=None</code>.</p>
+  <p>The row and its report stay, so an old link still opens and says the video was deleted. The default is 7 days. Set <code>RETENTION_DAYS=0</code> to keep videos forever.</p>
+  <p class="src">Source: app/retention.py</p>
+</section>
+
+<section id="data">
+  <h2>Data model</h2>
+  <p>One table, <code>recordings</code>, in SQLite at <code>data/recorder.db</code> by default.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Column</th><th>Type</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>id</code></td><td>Integer</td><td>Primary key.</td></tr>
+        <tr><td><code>slug</code></td><td>String(32)</td><td>Random id used in <code>/r/&lt;slug&gt;</code>, so links cannot be guessed by counting.</td></tr>
+        <tr><td><code>created_at</code></td><td>DateTime</td><td>Naive UTC. Shown in <code>DISPLAY_TZ</code> by the <code>local</code> template filter.</td></tr>
+        <tr><td><code>title</code></td><td>String(255)</td><td>The Lark card title.</td></tr>
+        <tr><td><code>variant</code></td><td>String(16)</td><td>desktop, phone or h5.</td></tr>
+        <tr><td><code>status</code></td><td>String(16)</td><td>pass, fail, warn or unknown.</td></tr>
+        <tr><td><code>report_text</code></td><td>Text</td><td>The card body.</td></tr>
+        <tr><td><code>summary</code></td><td>Text</td><td>Run summary.</td></tr>
+        <tr><td><code>facts_json</code></td><td>Text</td><td>Facts as sent by the automation. Read through the <code>facts</code> property.</td></tr>
+        <tr><td><code>duration_seconds</code></td><td>Float</td><td>Run duration reported by the automation.</td></tr>
+        <tr><td><code>video_key</code></td><td>Text</td><td>Storage key such as <code>recordings/&lt;slug&gt;.mp4</code>. Empty after retention.</td></tr>
+        <tr><td><code>frames_status</code></td><td>String(16)</td><td>pending, ready, failed or expired.</td></tr>
+        <tr><td><code>frames_error</code></td><td>Text</td><td>Why frame cutting failed.</td></tr>
+        <tr><td><code>frame_count</code></td><td>Integer</td><td>How many frames were cut.</td></tr>
+        <tr><td><code>frame_interval</code></td><td>Float</td><td>Seconds between frames.</td></tr>
+        <tr><td><code>video_seconds</code></td><td>Float</td><td>Real video length from ffprobe.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="src">Source: app/models.py, app/db.py</p>
+</section>
+
+<section id="config">
+  <h2>Configuration</h2>
+  <p>Settings come from <code>.env</code> in the project root. Copy <code>.env.example</code> to start.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Variable</th><th>Default</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><code>PUBLIC_BASE_URL</code></td><td>http://127.0.0.1:8000</td><td>Base of the links posted to Lark and of the OAuth redirect URL.</td></tr>
+        <tr><td><code>INGEST_API_TOKEN</code></td><td>empty</td><td>Shared secret for uploads. Empty disables uploads.</td></tr>
+        <tr><td><code>LARK_APP_ID</code>, <code>LARK_APP_SECRET</code></td><td>empty</td><td>Lark app credentials. Without them the site answers 503.</td></tr>
+        <tr><td><code>LARK_TENANT_KEY</code></td><td>empty</td><td>The one Lark organisation allowed to log in.</td></tr>
+        <tr><td><code>DISPLAY_TZ</code></td><td>Asia/Manila</td><td>Time zone for dates on pages.</td></tr>
+        <tr><td><code>DATA_DIR</code></td><td>./data</td><td>Holds videos, frames and the SQLite file.</td></tr>
+        <tr><td><code>DATABASE_URL</code></td><td>SQLite in DATA_DIR</td><td>SQLAlchemy database URL.</td></tr>
+        <tr><td><code>STORAGE_BACKEND</code></td><td>local</td><td><code>local</code> serves videos at <code>/media</code>. <code>oss</code> uses Aliyun OSS and needs <code>oss2</code>.</td></tr>
+        <tr><td><code>LOCAL_STORAGE_DIR</code></td><td>DATA_DIR/videos</td><td>Where local video copies are kept.</td></tr>
+        <tr><td><code>OSS_ENDPOINT</code>, <code>OSS_BUCKET</code>, <code>OSS_ACCESS_KEY_ID</code>, <code>OSS_ACCESS_KEY_SECRET</code></td><td>empty</td><td>OSS connection.</td></tr>
+        <tr><td><code>OSS_URL_EXPIRES</code></td><td>3600</td><td>Lifetime in seconds of signed OSS video URLs.</td></tr>
+        <tr><td><code>RETENTION_DAYS</code></td><td>7</td><td>Age at which videos and frames are deleted. 0 turns it off.</td></tr>
+        <tr><td><code>ANTHROPIC_API_KEY</code></td><td>empty</td><td>Console key for the SDK path.</td></tr>
+        <tr><td><code>ANTHROPIC_AUTH_TOKEN</code></td><td>empty</td><td>A <code>claude setup-token</code> token, passed to the CLI path.</td></tr>
+        <tr><td><code>ANTHROPIC_MODEL</code></td><td>claude-opus-5-5</td><td>Model for the SDK path.</td></tr>
+        <tr><td><code>CLAUDE_CLI_MODEL</code></td><td>same as ANTHROPIC_MODEL</td><td>Model for the CLI path.</td></tr>
+        <tr><td><code>CLAUDE_BIN</code></td><td>claude</td><td>Name or path of the CLI.</td></tr>
+        <tr><td><code>GROQ_API_KEY</code></td><td>empty</td><td>Enables the Groq fallback.</td></tr>
+        <tr><td><code>GROQ_MODEL</code></td><td>llama-3.3-70b-versatile</td><td>Model for the Groq fallback.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="src">Source: app/config.py, app/assistant.py, .env.example</p>
+</section>
+
+<section id="run">
+  <h2>Run and test</h2>
+  <p>ffmpeg and ffprobe must be on PATH. There is no build step.</p>
+  <pre><code>.venv/bin/pip install -r requirements.txt
+.venv/bin/python -m uvicorn app.main:app --reload --port 8000   # dev server
+.venv/bin/python -m pytest -q                                     # all tests
+.venv/bin/python -m pytest tests/test_recordings.py::test_upload_needs_token -q</code></pre>
+  <p>Production runs uvicorn on <code>127.0.0.1:8020</code> under systemd, behind nginx, with a 200 MB upload limit. See <code>DEPLOY.md</code> for the commands and <code>SERVER_SETUP.md</code> for the explained walkthrough.</p>
+  <p>The 13 tests in <code>tests/test_recordings.py</code> cover upload, frame extraction, the context sent to Claude, the login lock, the Lark flow, and retention.</p>
+</section>
+
+<section id="modules">
+  <h2>Module map</h2>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>File</th><th>Role</th></tr></thead>
+      <tbody>
+        <tr><td><code>app/main.py</code></td><td>The FastAPI app: routes, login middleware, Lark OAuth, upload, background frame job.</td></tr>
+        <tr><td><code>app/config.py</code></td><td>Loads <code>.env</code> and exposes settings as module constants.</td></tr>
+        <tr><td><code>app/db.py</code></td><td>SQLAlchemy engine and session. <code>init_db</code> creates the table.</td></tr>
+        <tr><td><code>app/models.py</code></td><td>The <code>Recording</code> model.</td></tr>
+        <tr><td><code>app/storage.py</code></td><td>Local and OSS video storage, and <code>video_url</code>.</td></tr>
+        <tr><td><code>app/frames.py</code></td><td>Frame extraction, contact sheets, frame listing.</td></tr>
+        <tr><td><code>app/assistant.py</code></td><td>System prompt and the provider chain.</td></tr>
+        <tr><td><code>app/retention.py</code></td><td>Hourly deletion of old videos and frames.</td></tr>
+        <tr><td><code>app/templates/</code></td><td>Jinja pages: list, recording, login, assistant panel.</td></tr>
+        <tr><td><code>app/static/</code></td><td><code>assistant.js</code> (chat, voice, seek buttons), <code>robot.js</code> (3D robot), styles.</td></tr>
+        <tr><td><code>scripts/upload_recording.py</code></td><td>Manual upload and reference client.</td></tr>
+        <tr><td><code>deploy/</code></td><td>Example nginx and systemd files.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="gotchas">
+  <h2>Things to know before changing code</h2>
+  <ul>
+    <li><strong>No migrations.</strong> The schema is made with <code>create_all</code>. A new column on <code>Recording</code> will not appear in an existing <code>data/recorder.db</code>.</li>
+    <li><strong>Python 3.8 on a staging server.</strong> Use <code>typing.List</code> and <code>Optional</code>, not <code>list[str]</code> or <code>X | Y</code>.</li>
+    <li><strong>Config is read at import.</strong> Tests set environment variables and then reload <code>config, db, storage, frames, assistant, main</code> in that order. A new module that reads config at import must join that list.</li>
+    <li><strong>A local video copy is always kept</strong>, even with OSS, because frames are cut from it.</li>
+    <li><strong>Keep the SDK context identical between questions.</strong> The first user turn is cached, and any change to it loses the cache.</li>
+    <li><strong>Static files</strong> go through the <code>asset()</code> template helper, which adds the file's modified time as <code>?v=</code>.</li>
+  </ul>
+</section>
+
+</main>
+</div>
+</body>
+</html>
